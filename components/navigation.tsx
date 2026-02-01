@@ -48,7 +48,7 @@ export function Navigation() {
                                         className={cn(
                                             'flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-semibold text-sm tracking-wide',
                                             isActive
-                                                ? 'bg-primary text-white shadow-lg shadow-primary/20'
+                                                ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
                                                 : 'text-white/60 hover:text-white hover:bg-white/5'
                                         )}
                                     >
@@ -110,7 +110,7 @@ export function Navigation() {
                                     className={cn(
                                         'flex items-center gap-4 w-full p-3 rounded-xl transition-all duration-200 border',
                                         isActive
-                                            ? 'bg-primary text-white border-primary/20 shadow-xl shadow-primary/10'
+                                            ? 'bg-primary text-primary-foreground border-primary/20 shadow-xl shadow-primary/10'
                                             : 'bg-white/[0.02] text-white/50 border-white/5 hover:text-white hover:bg-white/5 hover:border-white/10'
                                     )}
                                 >

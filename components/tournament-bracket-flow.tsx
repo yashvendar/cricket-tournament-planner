@@ -261,7 +261,7 @@ export function TournamentBracketFlow({ matches, isWidget = false }: TournamentB
         <div
             className={cn(
                 "w-full rounded-lg border border-white/10 bg-background/50",
-                isWidget ? "h-full overflow-hidden" : "overflow-x-auto overflow-y-hidden"
+                isWidget ? "h-full overflow-hidden" : "overflow-hidden"
             )}
             style={isWidget ? {} : { height: `${dynamicHeight}px` }}
         >
@@ -277,22 +277,22 @@ export function TournamentBracketFlow({ matches, isWidget = false }: TournamentB
                         padding: 0.2,
                         includeHiddenNodes: false,
                     }}
-                    minZoom={isWidget ? 0.1 : 1}
-                    maxZoom={isWidget ? 4 : 1}
-                    zoomOnScroll={isWidget}
-                    zoomOnPinch={isWidget}
-                    zoomOnDoubleClick={isWidget}
-                    panOnDrag={isWidget}
-                    nodesDraggable={isWidget}
+                    minZoom={0.1}
+                    maxZoom={4}
+                    zoomOnScroll={true}
+                    zoomOnPinch={true}
+                    zoomOnDoubleClick={true}
+                    panOnDrag={true}
+                    nodesDraggable={false}
                     nodesConnectable={false}
-                    elementsSelectable={isWidget}
+                    elementsSelectable={true}
                 >
                     <Background color="#0066B3" gap={16} />
                     <Controls
                         className="bg-card border-white/10"
-                        showZoom={isWidget}
+                        showZoom={true}
                         showFitView={true}
-                        showInteractive={isWidget}
+                        showInteractive={false}
                     />
                     <MiniMap
                         className="bg-card border-white/10"

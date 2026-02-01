@@ -1555,14 +1555,14 @@ function TabButton({ active, onClick, icon: Icon, label }: { active: boolean, on
             className={cn(
                 'flex items-center gap-2 px-4 md:px-6 py-2.5 rounded-lg transition-all duration-300 font-bold uppercase text-[10px] md:text-[11px] tracking-wider relative overflow-hidden group whitespace-nowrap',
                 active
-                    ? 'bg-primary text-black shadow-xl glow-green'
+                    ? 'bg-primary text-primary-foreground shadow-xl glow-green'
                     : 'text-white/40 hover:text-white/90'
             )}
         >
-            <Icon className={cn("w-3.5 h-3.5 shrink-0", active ? "text-black" : "text-primary/60")} />
+            <Icon className={cn("w-3.5 h-3.5 shrink-0", active ? "text-primary-foreground" : "text-primary/60")} />
             <span>{label}</span>
             {active && (
-                <div className="absolute inset-x-0 bottom-0 h-0.5 bg-black/20" />
+                <div className="absolute inset-x-0 bottom-0 h-0.5 bg-primary-foreground/20" />
             )}
         </button>
     );

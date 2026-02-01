@@ -22,3 +22,11 @@ export function formatTimeRange(dateInput: Date | string): string {
 
     return `${datePart}|${timePart}`;
 }
+
+export function formatDate(date: Date | string): string {
+    return new Date(date).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    })
+}
