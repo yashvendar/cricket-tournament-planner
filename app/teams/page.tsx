@@ -10,10 +10,17 @@ import { useTournamentStore } from '@/lib/store';
 import { TeamCard } from '@/components/team-card';
 import type { Team } from '@/lib/types';
 
+import { PageLoader } from '@/components/page-loader';
+
 export default function TeamsPage() {
-    const { teams } = useTournamentStore();
+    const { teams, isLoading } = useTournamentStore();
+
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+
+    if (isLoading) {
+        return <PageLoader />;
+    }
 
     const filteredTeams = teams.filter((team) =>
         team.name.toLowerCase().includes(searchQuery.toLowerCase())

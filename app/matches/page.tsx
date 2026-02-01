@@ -10,9 +10,16 @@ import { useTournamentStore } from '@/lib/store';
 import { MatchCard } from '@/components/match-card';
 import type { Match } from '@/lib/types';
 
+import { PageLoader } from '@/components/page-loader';
+
 export default function MatchesPage() {
-    const { matches } = useTournamentStore();
+    const { matches, isLoading } = useTournamentStore();
+
     const [filterStatus, setFilterStatus] = useState<'all' | 'scheduled' | 'live' | 'completed'>('all');
+
+    if (isLoading) {
+        return <PageLoader />;
+    }
 
     const filteredMatches = matches.filter((match) =>
         filterStatus === 'all' ? true : match.status === filterStatus

@@ -9,8 +9,14 @@ import { MatchCard } from '@/components/match-card';
 import { generateSampleTeams, generateSampleMatches, generateKnockoutBracket } from '@/lib/sample-data';
 import type { Team } from '@/lib/types';
 
+import { PageLoader } from '@/components/page-loader';
+
 export default function HomePage() {
-    const { teams, matches, groups } = useTournamentStore();
+    const { teams, matches, groups, isLoading } = useTournamentStore();
+
+    if (isLoading) {
+        return <PageLoader />;
+    }
 
     const liveMatches = matches.filter((m) => m.status === 'live');
     const upcomingMatches = matches

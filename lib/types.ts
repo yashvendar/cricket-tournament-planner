@@ -1,7 +1,7 @@
 export interface Team {
   id: string;
   name: string;
-  logo?: string;
+  logo?: string | null;
   group: string;
   players: Player[];
   matchesPlayed: number;
@@ -14,15 +14,16 @@ export interface Stadium {
   id: string;
   name: string;
   location: string;
-  capacity?: string;
-  image?: string;
-  description?: string;
+  capacity?: string | null;
+  image?: string | null;
+  description?: string | null;
 }
 
 export interface Player {
   id: string;
   name: string;
   role: 'Batsman' | 'Bowler' | 'All-rounder' | 'Wicket-keeper';
+  employeeId?: string | null;
 }
 
 export interface Match {
@@ -33,9 +34,11 @@ export interface Match {
   date: Date;
   venue: string;
   status: 'scheduled' | 'live' | 'completed';
-  youtubeUrl?: string;
-  cricheroesUrl?: string;
+  youtubeUrl?: string | null;
+  cricheroesUrl?: string | null;
   result?: MatchResult;
+  team1SourceMatchId?: string | null;
+  team2SourceMatchId?: string | null;
 }
 
 export interface MatchResult {
@@ -55,14 +58,17 @@ export interface TournamentStore {
   matches: Match[];
   groups: Group[];
   stadiums: Stadium[];
-  addTeam: (team: Team) => void;
-  updateTeam: (id: string, team: Partial<Team>) => void;
-  deleteTeam: (id: string) => void;
-  addMatch: (match: Match) => void;
-  updateMatch: (id: string, match: Partial<Match>) => void;
-  deleteMatch: (id: string) => void;
+  isLoading: boolean;
+  setLoading: (loading: boolean) => void;
+  addTeam: (team: Team) => Promise<void>;
+  updateTeam: (id: string, team: Partial<Team>) => Promise<void>;
+  deleteTeam: (id: string) => Promise<void>;
+  addMatch: (match: Match) => Promise<void>;
+  updateMatch: (id: string, match: Partial<Match>) => Promise<void>;
+  deleteMatch: (id: string) => Promise<void>;
   addGroup: (group: Group) => void;
-  addStadium: (stadium: Stadium) => void;
-  updateStadium: (id: string, stadium: Partial<Stadium>) => void;
-  deleteStadium: (id: string) => void;
+  addStadium: (stadium: Stadium) => Promise<void>;
+  updateStadium: (id: string, stadium: Partial<Stadium>) => Promise<void>;
+  deleteStadium: (id: string) => Promise<void>;
+  hydrateGroups: () => void;
 }

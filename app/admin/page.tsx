@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTournamentStore } from '@/lib/store';
+import { verifyAdminKey, checkAuthStatus } from '@/app/actions';
+import { TournamentBracketFlow } from '@/components/tournament-bracket-flow';
 import {
     Plus,
     Trash2,
@@ -17,7 +19,8 @@ import {
     X,
     Search,
     Youtube,
-    MapPin
+    MapPin,
+    Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,20 +30,62 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils';
 import type { Team, Match, Player, MatchResult } from '@/lib/types';
 
-type TabType = 'teams' | 'matches' | 'stadiums' | 'tournament';
+import { PageLoader } from '@/components/page-loader';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+
+type TabType = 'teams' | 'matches' | 'stadiums' | 'tournament' | 'bracket';
+
+// Helper component for tab buttons (Removed duplicate)
 
 export default function AdminPage() {
+    // Store
     const {
-        teams, matches, groups, stadiums,
+        teams, matches, groups, stadiums, isLoading,
         addTeam, updateTeam, deleteTeam,
         addMatch, updateMatch, deleteMatch,
         addStadium, updateStadium, deleteStadium
     } = useTournamentStore();
+
+    const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+    const [apiKeyInput, setApiKeyInput] = useState('');
+    const [loginError, setLoginError] = useState('');
+    const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+    useEffect(() => {
+        checkAuthStatus().then(setIsAuthenticated);
+    }, []);
+
+    const handleLogin = async () => {
+        setIsLoggingIn(true);
+        setLoginError('');
+        try {
+            const res = await verifyAdminKey(apiKeyInput);
+            if (res.success) {
+                setIsAuthenticated(true);
+            } else {
+                setLoginError(res.message || 'Invalid Key');
+            }
+        } catch (e) {
+            setLoginError('Login failed');
+        } finally {
+            setIsLoggingIn(false);
+        }
+    };
+
     const [activeTab, setActiveTab] = useState<TabType>('teams');
+
+
 
     // Form States
     const [newTeam, setNewTeam] = useState({ name: '', group: 'Group A' });
     const [editingTeam, setEditingTeam] = useState<string | null>(null);
+    const [editingTeamDetails, setEditingTeamDetails] = useState<Team | null>(null);
 
     const [matchSearch, setMatchSearch] = useState('');
     const [newMatch, setNewMatch] = useState({
@@ -58,6 +103,43 @@ export default function AdminPage() {
 
     const [editingMatch, setEditingMatch] = useState<string | null>(null);
     const [editingMatchInfo, setEditingMatchInfo] = useState<Match | null>(null);
+
+    // Loader State: Show if checking auth OR (authenticated AND store hydrating)
+    if (isAuthenticated === null || (isAuthenticated && isLoading)) {
+        return <PageLoader />;
+    }
+
+    if (!isAuthenticated) {
+        return (
+            <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4">
+                <Card className="w-full max-w-md glass-card border-white/10 shadow-2xl">
+                    <CardHeader className="text-center">
+                        <CardTitle className="text-2xl font-black uppercase tracking-tight text-white">Admin Access</CardTitle>
+                        <CardDescription>Enter your secure API key to manage the tournament.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <Input
+                            type="password"
+                            placeholder="Enter Admin API Key"
+                            value={apiKeyInput}
+                            onChange={(e) => setApiKeyInput(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+                            className="bg-white/5 border-white/10 text-white placeholder:text-white/40"
+                        />
+                        {loginError && <p className="text-red-400 text-sm font-medium animate-in fade-in slide-in-from-top-1">{loginError}</p>}
+                        <Button
+                            className="w-full font-bold uppercase tracking-wider bg-primary text-black hover:bg-primary/90"
+                            onClick={handleLogin}
+                            disabled={isLoggingIn}
+                        >
+                            {isLoggingIn ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                            {isLoggingIn ? 'Verifying...' : 'Unlock Dashboard'}
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
 
     // Handlers for Teams
     const handleAddTeam = () => {
@@ -173,9 +255,15 @@ export default function AdminPage() {
                         label="Stadiums"
                     />
                     <TabButton
+                        active={activeTab === 'bracket'}
+                        onClick={() => setActiveTab('bracket')}
+                        icon={LayoutGrid}
+                        label="Bracket"
+                    />
+                    <TabButton
                         active={activeTab === 'tournament'}
                         onClick={() => setActiveTab('tournament')}
-                        icon={LayoutGrid}
+                        icon={Settings}
                         label="Settings"
                     />
                 </div>
@@ -379,6 +467,7 @@ export default function AdminPage() {
                                                                 size="sm"
                                                                 className="h-7 text-[10px] font-black tracking-widest uppercase hover:bg-primary/20 text-primary/80"
                                                                 onClick={() => setEditingMatch(match.id)}
+                                                                disabled={match.id.startsWith('match-')}
                                                             >
                                                                 {match.status === 'live' ? 'Update Live Score' : 'Finalize Match'}
                                                             </Button>
@@ -393,6 +482,7 @@ export default function AdminPage() {
                                                                     className="h-8 w-8 text-emerald-500/60 hover:text-emerald-500 hover:bg-emerald-500/10"
                                                                     onClick={() => handleUpdateMatchStatus(match.id, 'live')}
                                                                     title="Go Live"
+                                                                    disabled={match.id.startsWith('match-')}
                                                                 >
                                                                     <Activity className="w-4 h-4" />
                                                                 </Button>
@@ -404,6 +494,7 @@ export default function AdminPage() {
                                                                     className="h-8 w-8 text-primary/60 hover:text-primary hover:bg-primary/10"
                                                                     onClick={() => handleUpdateMatchStatus(match.id, 'completed')}
                                                                     title="Complete Match"
+                                                                    disabled={match.id.startsWith('match-')}
                                                                 >
                                                                     <CheckCircle2 className="w-4 h-4" />
                                                                 </Button>
@@ -414,6 +505,7 @@ export default function AdminPage() {
                                                                 className="h-8 w-8 text-white/30 hover:text-white hover:bg-white/10"
                                                                 onClick={() => setEditingMatchInfo(match)}
                                                                 title="Edit Details"
+                                                                disabled={match.id.startsWith('match-')}
                                                             >
                                                                 <Edit2 className="w-4 h-4" />
                                                             </Button>
@@ -540,7 +632,7 @@ export default function AdminPage() {
                                                         variant="outline"
                                                         size="sm"
                                                         className="h-8 border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 text-emerald-500 font-bold uppercase text-[10px]"
-                                                        onClick={() => window.open(match.cricheroesUrl, '_blank')}
+                                                        onClick={() => window.open(match.cricheroesUrl || '', '_blank')}
                                                     >
                                                         <Trophy className="w-3 h-3 mr-2" />
                                                         Cricheroes
@@ -692,13 +784,21 @@ export default function AdminPage() {
                             </div>
                             <div className="space-y-2">
                                 <label className="text-xs font-bold uppercase tracking-widest text-white/40">Group Assignment</label>
-                                <select
-                                    className="w-full bg-[#0F1117] border border-white/10 rounded-md p-2 text-sm text-white appearance-none outline-none focus:ring-1 focus:ring-primary"
+                                <Select
                                     value={newTeam.group}
-                                    onChange={(e) => setNewTeam({ ...newTeam, group: e.target.value })}
+                                    onValueChange={(val) => setNewTeam({ ...newTeam, group: val })}
                                 >
-                                    {groups.map(g => <option key={g.name} value={g.name} className="bg-[#0F1117]">{g.name}</option>)}
-                                </select>
+                                    <SelectTrigger className="w-full bg-[#0F1117] border border-white/10 rounded-md h-9 text-sm text-white">
+                                        <SelectValue placeholder="Select Group" />
+                                    </SelectTrigger>
+                                    <SelectContent position="popper" className="bg-[#0F1117] border-white/10 text-white z-[50]">
+                                        {groups.map(g => (
+                                            <SelectItem key={g.name} value={g.name} className="uppercase font-bold text-xs">
+                                                {g.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <Button onClick={handleAddTeam} className="w-full mt-4 font-bold uppercase tracking-wider">
                                 <Plus className="w-4 h-4 mr-2" /> Create Team
@@ -761,10 +861,19 @@ export default function AdminPage() {
                                                             <Button
                                                                 variant="ghost"
                                                                 size="sm"
-                                                                className="h-8 px-3 font-bold uppercase text-[10px] hover:bg-primary/20 text-primary"
+                                                                className="h-8 px-3 font-bold uppercase text-[10px] hover:bg-primary/20 text-primary disabled:opacity-50 disabled:cursor-not-allowed"
                                                                 onClick={() => setEditingTeam(team.id)}
+                                                                disabled={team.id.startsWith('team-')}
                                                             >
                                                                 <Plus className="w-3 h-3 mr-1" /> Roster
+                                                            </Button>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:bg-white/10 text-white/50 hover:text-white"
+                                                                onClick={() => setEditingTeamDetails(team)}
+                                                            >
+                                                                <Edit2 className="w-4 h-4" />
                                                             </Button>
                                                             <Button
                                                                 variant="ghost"
@@ -805,10 +914,19 @@ export default function AdminPage() {
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
-                                                        className="flex-1 h-9 font-black uppercase text-[10px] border-primary/20 bg-primary/5 text-primary"
+                                                        className="flex-1 h-9 font-black uppercase text-[10px] border-primary/20 bg-primary/5 text-primary disabled:opacity-50 disabled:cursor-not-allowed"
                                                         onClick={() => setEditingTeam(team.id)}
+                                                        disabled={team.id.startsWith('team-')}
                                                     >
                                                         <Plus className="w-3 h-3 mr-2" /> Manage Roster
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-9 w-9 text-white/50 hover:text-white hover:bg-white/10"
+                                                        onClick={() => setEditingTeamDetails(team)}
+                                                    >
+                                                        <Edit2 className="w-4 h-4" />
                                                     </Button>
                                                     <Button
                                                         variant="ghost"
@@ -825,10 +943,14 @@ export default function AdminPage() {
                                 </>
                             ) : (
                                 <div className="space-y-6">
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end p-4 bg-white/[0.02] border border-white/5 rounded-xl">
+                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end p-4 bg-white/[0.02] border border-white/5 rounded-xl">
                                         <div className="space-y-2">
                                             <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 uppercase">Player Name</label>
                                             <Input id="playerName" placeholder="Enter name..." className="bg-white/5 border-white/10 text-white" />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 uppercase">Employee ID (Opt)</label>
+                                            <Input id="playerEmployeeId" placeholder="e.g. EMP123" className="bg-white/5 border-white/10 text-white" />
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 uppercase">Role</label>
@@ -843,14 +965,16 @@ export default function AdminPage() {
                                             className="font-bold uppercase tracking-widest h-10"
                                             onClick={() => {
                                                 const name = (document.getElementById('playerName') as HTMLInputElement).value;
+                                                const employeeId = (document.getElementById('playerEmployeeId') as HTMLInputElement).value;
                                                 const role = (document.getElementById('playerRole') as HTMLSelectElement).value as Player['role'];
                                                 if (!name) return;
 
                                                 const team = teams.find(t => t.id === editingTeam);
                                                 if (team) {
-                                                    const player: Player = { id: `p-${Date.now()}`, name, role };
+                                                    const player: Player = { id: `p-${Date.now()}`, name, role, employeeId: employeeId || undefined };
                                                     updateTeam(editingTeam, { players: [...team.players, player] });
                                                     (document.getElementById('playerName') as HTMLInputElement).value = '';
+                                                    (document.getElementById('playerEmployeeId') as HTMLInputElement).value = '';
                                                 }
                                             }}
                                         >
@@ -1108,7 +1232,7 @@ export default function AdminPage() {
                                         id="infoYoutube"
                                         placeholder="https://youtube.com/..."
                                         className="bg-white/5 border-white/10 text-white pl-10"
-                                        defaultValue={editingMatchInfo.youtubeUrl}
+                                        defaultValue={editingMatchInfo.youtubeUrl || ''}
                                     />
                                 </div>
                             </div>
@@ -1121,7 +1245,7 @@ export default function AdminPage() {
                                         id="infoCricheroes"
                                         placeholder="https://cricheroes.in/..."
                                         className="bg-white/5 border-white/10 text-white pl-10"
-                                        defaultValue={editingMatchInfo.cricheroesUrl}
+                                        defaultValue={editingMatchInfo.cricheroesUrl || ''}
                                     />
                                 </div>
                             </div>
@@ -1149,6 +1273,277 @@ export default function AdminPage() {
                     </Card>
                 </div>
             )}
+            {/* Bracket Management */}
+            {activeTab === 'bracket' && (
+                <div className="flex flex-col lg:grid lg:grid-cols-12 gap-6 animate-in fade-in duration-500 h-[calc(100vh-180px)]">
+
+                    {/* Visual Bracket Reference */}
+                    <div className="lg:col-span-8 h-[600px] lg:h-full">
+                        <Card className="glass-card border-white/10 shadow-2xl overflow-hidden h-full flex flex-col transition-all duration-500 hover:border-primary/30">
+                            <CardHeader className="pb-4 shrink-0 bg-white/[0.02] border-b border-white/5">
+                                <div className="flex items-center justify-between">
+                                    <div className="space-y-1">
+                                        <CardTitle className="text-xl uppercase font-black tracking-tight flex items-center gap-2">
+                                            <Trophy className="w-5 h-5 text-primary" />
+                                            Visual Reference
+                                        </CardTitle>
+                                        <CardDescription>
+                                            Interactive bracket chart. Pan and Zoom supported.
+                                        </CardDescription>
+                                    </div>
+                                    <div className="px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-bold text-primary uppercase tracking-widest">
+                                        Live Preview
+                                    </div>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-0 flex-1 bg-[#050505] relative">
+                                <TournamentBracketFlow matches={matches} isWidget />
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    {/* Bracket Mapping Controls */}
+                    <div className="lg:col-span-4 h-full flex flex-col min-h-[500px]">
+                        <Card className="glass-card border-white/10 shadow-2xl h-full flex flex-col">
+                            <CardHeader className="shrink-0 space-y-4 pb-4 bg-white/[0.02] border-b border-white/5">
+                                <div className="space-y-1">
+                                    <CardTitle className="text-xl uppercase font-black tracking-tight flex items-center gap-2">
+                                        <LayoutGrid className="w-5 h-5 text-primary" />
+                                        Mapping
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Link matches to sources.
+                                    </CardDescription>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <Button
+                                        onClick={() => {
+                                            const maxMatchNum = Math.max(0, ...matches.map(m => m.matchNumber));
+                                            const placeholderTeam = teams[0];
+                                            if (!placeholderTeam) return;
+
+                                            const newMatch = {
+                                                id: crypto.randomUUID(),
+                                                matchNumber: maxMatchNum + 1,
+                                                date: new Date(),
+                                                venue: 'TBD',
+                                                status: 'scheduled' as const,
+                                                team1Id: placeholderTeam.id,
+                                                team2Id: placeholderTeam.id,
+                                                team1: placeholderTeam,
+                                                team2: placeholderTeam,
+                                                result: undefined
+                                            };
+                                            addMatch(newMatch);
+                                        }}
+                                        variant="outline"
+                                        size="sm"
+                                        className="font-bold uppercase tracking-wider border-white/10 text-white hover:bg-white/10 text-[10px]"
+                                    >
+                                        <Plus className="w-3 h-3 mr-2" />
+                                        Add Dummy
+                                    </Button>
+
+                                    <Button
+                                        onClick={() => {
+                                            const maxMatchNum = Math.max(...matches.map(m => m.matchNumber));
+                                            const potentialCandidates = matches.sort((a, b) => a.matchNumber - b.matchNumber);
+                                            const sourceIds = new Set();
+                                            matches.forEach(m => {
+                                                if (m.team1SourceMatchId) sourceIds.add(m.team1SourceMatchId);
+                                                if (m.team2SourceMatchId) sourceIds.add(m.team2SourceMatchId);
+                                            });
+
+                                            const candidates = potentialCandidates.filter(m => !sourceIds.has(m.id));
+
+                                            if (candidates.length < 2) {
+                                                alert("Need 2+ unlinked matches to auto-gen round.");
+                                                return;
+                                            }
+
+                                            const newMatchesCount = Math.floor(candidates.length / 2);
+                                            let nextMatchNum = maxMatchNum + 1;
+                                            const placeholderTeam = teams[0];
+
+                                            if (!placeholderTeam) return;
+
+                                            for (let i = 0; i < newMatchesCount; i++) {
+                                                const m1 = candidates[i * 2];
+                                                const m2 = candidates[i * 2 + 1];
+                                                const nextDate = new Date();
+                                                nextDate.setDate(nextDate.getDate() + 1);
+
+                                                const newMatch = {
+                                                    id: crypto.randomUUID(),
+                                                    matchNumber: nextMatchNum++,
+                                                    date: nextDate,
+                                                    venue: 'Main Stadium',
+                                                    status: 'scheduled' as const,
+                                                    team1Id: placeholderTeam.id,
+                                                    team2Id: placeholderTeam.id,
+                                                    team1: placeholderTeam,
+                                                    team2: placeholderTeam,
+                                                    team1SourceMatchId: m1.id,
+                                                    team2SourceMatchId: m2.id,
+                                                    result: undefined
+                                                };
+
+                                                addMatch(newMatch);
+                                            }
+                                        }}
+                                        size="sm"
+                                        className="font-bold uppercase tracking-wider bg-white/10 hover:bg-white/20 text-white text-[10px]"
+                                    >
+                                        <Plus className="w-3 h-3 mr-2" />
+                                        Auto Gen
+                                    </Button>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="flex-1 overflow-hidden p-0 relative">
+                                <div className="absolute inset-0 overflow-y-auto">
+                                    <Table>
+                                        <TableHeader className="bg-black/40 sticky top-0 z-10 backdrop-blur-md">
+                                            <TableRow className="border-white/5 hover:bg-transparent">
+                                                <TableHead className="w-[60px] text-white/60 font-bold uppercase text-[9px] tracking-widest pl-4">#</TableHead>
+                                                <TableHead className="text-white/60 font-bold uppercase text-[9px] tracking-widest">Sources</TableHead>
+                                                <TableHead className="w-[40px]"></TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {matches
+                                                .sort((a, b) => b.matchNumber - a.matchNumber)
+                                                .map((match) => {
+                                                    const previousMatches = matches
+                                                        .filter(m => m.id !== match.id && m.matchNumber < match.matchNumber)
+                                                        .sort((a, b) => b.matchNumber - a.matchNumber);
+
+                                                    return (
+                                                        <TableRow key={match.id} className="border-white/5 hover:bg-white/[0.02]">
+                                                            <TableCell className="font-black text-white/80 text-xs pl-4">
+                                                                M{match.matchNumber}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <div className="space-y-2 py-1">
+                                                                    {/* Team 1 Selector */}
+                                                                    <div className="space-y-0.5">
+                                                                        <label className="text-[9px] uppercase tracking-widest text-primary/60 font-bold">Team 1</label>
+                                                                        <select
+                                                                            className="w-full h-7 bg-black/50 border border-white/10 rounded text-[10px] text-white uppercase font-bold"
+                                                                            value={match.team1SourceMatchId || ''}
+                                                                            onChange={(e) => updateMatch(match.id, { team1SourceMatchId: e.target.value || null })}
+                                                                        >
+                                                                            <option value="">Manual / TBD</option>
+                                                                            {previousMatches.map(pm => (
+                                                                                <option key={pm.id} value={pm.id}>
+                                                                                    M#{pm.matchNumber}: {pm.team1.name} vs {pm.team2.name}
+                                                                                </option>
+                                                                            ))}
+                                                                        </select>
+                                                                    </div>
+                                                                    {/* Team 2 Selector */}
+                                                                    <div className="space-y-0.5">
+                                                                        <label className="text-[9px] uppercase tracking-widest text-primary/60 font-bold">Team 2</label>
+                                                                        <select
+                                                                            className="w-full h-7 bg-black/50 border border-white/10 rounded text-[10px] text-white uppercase font-bold"
+                                                                            value={match.team2SourceMatchId || ''}
+                                                                            onChange={(e) => updateMatch(match.id, { team2SourceMatchId: e.target.value || null })}
+                                                                        >
+                                                                            <option value="">Manual / TBD</option>
+                                                                            {previousMatches.map(pm => (
+                                                                                <option key={pm.id} value={pm.id}>
+                                                                                    M#{pm.matchNumber}: {pm.team1.name} vs {pm.team2.name}
+                                                                                </option>
+                                                                            ))}
+                                                                        </select>
+                                                                    </div>
+                                                                </div>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="h-6 w-6 text-white/20 hover:text-red-500 hover:bg-red-500/10"
+                                                                    onClick={() => {
+                                                                        if (confirm('Delete this match?')) deleteMatch(match.id);
+                                                                    }}
+                                                                >
+                                                                    <Trash2 className="w-3 h-3" />
+                                                                </Button>
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    );
+                                                })}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Team Details Modal */}
+            {editingTeamDetails && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+                    <Card className="w-full max-w-md glass-card border-primary/20 shadow-[0_0_50px_rgba(3,105,161,0.2)]">
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <div>
+                                <CardTitle className="uppercase font-black text-xl text-white">Edit Team Details</CardTitle>
+                                <CardDescription>Update team name and group.</CardDescription>
+                            </div>
+                            <Button variant="ghost" size="icon" onClick={() => setEditingTeamDetails(null)}>
+                                <X className="w-5 h-5" />
+                            </Button>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold uppercase tracking-widest text-white/40">Team Name</label>
+                                <Input
+                                    value={editingTeamDetails.name}
+                                    onChange={(e) => setEditingTeamDetails({ ...editingTeamDetails, name: e.target.value })}
+                                    className="bg-white/5 border-white/10 text-white"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold uppercase tracking-widest text-white/40">Group</label>
+                                <Select
+                                    value={editingTeamDetails.group}
+                                    onValueChange={(val) => setEditingTeamDetails({ ...editingTeamDetails, group: val })}
+                                >
+                                    <SelectTrigger className="w-full bg-[#0F1117] border border-white/10 rounded-md h-9 text-sm text-white">
+                                        <SelectValue placeholder="Select Group" />
+                                    </SelectTrigger>
+                                    <SelectContent position="popper" className="bg-[#0F1117] border-white/10 text-white z-[99999]">
+                                        {groups.map(g => (
+                                            <SelectItem key={g.name} value={g.name} className="uppercase font-bold text-xs">
+                                                {g.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Button
+                                className="w-full mt-4 font-bold uppercase tracking-wider"
+                                onClick={() => {
+                                    if (editingTeamDetails.name && editingTeamDetails.group) {
+                                        updateTeam(editingTeamDetails.id, {
+                                            name: editingTeamDetails.name,
+                                            group: editingTeamDetails.group
+                                        });
+                                        setEditingTeamDetails(null);
+                                    }
+                                }}
+                            >
+                                <Save className="w-4 h-4 mr-2" />
+                                Save Changes
+                            </Button>
+                        </CardContent>
+                    </Card>
+                </div>
+            )}
+
+            {/* Bracket Management */}
+
         </div>
     );
 }
@@ -1160,14 +1555,14 @@ function TabButton({ active, onClick, icon: Icon, label }: { active: boolean, on
             className={cn(
                 'flex items-center gap-2 px-4 md:px-6 py-2.5 rounded-lg transition-all duration-300 font-bold uppercase text-[10px] md:text-[11px] tracking-wider relative overflow-hidden group whitespace-nowrap',
                 active
-                    ? 'bg-primary text-white shadow-xl glow-green'
+                    ? 'bg-primary text-black shadow-xl glow-green'
                     : 'text-white/40 hover:text-white/90'
             )}
         >
-            <Icon className={cn("w-3.5 h-3.5 shrink-0", active ? "text-white" : "text-primary/60")} />
+            <Icon className={cn("w-3.5 h-3.5 shrink-0", active ? "text-black" : "text-primary/60")} />
             <span>{label}</span>
             {active && (
-                <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/20" />
+                <div className="absolute inset-x-0 bottom-0 h-0.5 bg-black/20" />
             )}
         </button>
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useEffect } from 'react';
 import ReactFlow, {
     Node,
     Edge,
@@ -17,7 +17,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Trophy, Clock } from 'lucide-react';
 import type { Match } from '@/lib/types';
-import { formatTimeRange } from '@/lib/utils';
+import { formatTimeRange, cn } from '@/lib/utils';
 
 interface MatchNodeData {
     match: Match;
@@ -32,7 +32,7 @@ function MatchNode({ data }: { data: MatchNodeData }) {
     const team1Won = match.result?.winner.id === match.team1.id;
     const team2Won = match.result?.winner.id === match.team2.id;
 
-    const matchIdNum = match.id.split('-').pop();
+    const matchIdNum = match.matchNumber;
     const [datePart, timePart] = formatTimeRange(match.date).split('|');
 
     return (
@@ -134,95 +134,138 @@ const nodeTypes = {
 
 interface TournamentBracketFlowProps {
     matches: Match[];
+    isWidget?: boolean;
 }
 
-export function TournamentBracketFlow({ matches }: TournamentBracketFlowProps) {
-    // Organize matches by round - only up to Round of 10
-    const r40Matches = matches.filter(m => m.id.includes('r40')).slice(0, 20);
-    const r20Matches = matches.filter(m => m.id.includes('r20')).slice(0, 10);
-    const r10Matches = matches.filter(m => m.id.includes('r10')).slice(0, 5);
+export function TournamentBracketFlow({ matches, isWidget = false }: TournamentBracketFlowProps) {
+    const sortedMatches = useMemo(() => [...matches].sort((a, b) => a.matchNumber - b.matchNumber), [matches]);
 
-    const { nodes: initialNodes, edges: initialEdges } = useMemo(() => {
+    const { nodes: initialNodes, edges: initialEdges, maxDepthCount } = useMemo(() => {
         const nodes: Node[] = [];
         const edges: Edge[] = [];
+
+        const matchMap = new Map(sortedMatches.map(m => [m.id, m]));
+        const depthMap = new Map<string, number>();
+
+        // Memoized depth calculation
+        const getDepth = (matchId: string): number => {
+            if (depthMap.has(matchId)) return depthMap.get(matchId)!;
+
+            const match = matchMap.get(matchId);
+            if (!match) return 0;
+
+            let d = 0;
+            const s1 = match.team1SourceMatchId;
+            const s2 = match.team2SourceMatchId;
+
+            // Check explicit sources
+            let hasExplicitHighDepth = false;
+            if (s1 && matchMap.has(s1)) {
+                d = Math.max(d, getDepth(s1) + 1);
+                hasExplicitHighDepth = true;
+            }
+            if (s2 && matchMap.has(s2)) {
+                d = Math.max(d, getDepth(s2) + 1);
+                hasExplicitHighDepth = true;
+            }
+
+            // Heuristic fallbacks if no explicit linkage found
+            if (!hasExplicitHighDepth) {
+                if (match.matchNumber <= 20) d = 0;
+                else if (match.matchNumber <= 30) d = 1;      // Round of 20 (10 matches)
+                else if (match.matchNumber <= 35) d = 2;      // Round of 10 (5 matches)
+                else if (match.matchNumber <= 37) d = 3;      // Semis? (2 matches typically)
+                else d = 4;                                   // Final
+            }
+
+            depthMap.set(matchId, d);
+            return d;
+        };
+
+        // Group matches by depth
+        const rounds: Match[][] = [];
+        sortedMatches.forEach(m => {
+            const d = getDepth(m.id);
+            if (!rounds[d]) rounds[d] = [];
+            rounds[d].push(m);
+        });
 
         const verticalSpacing = 280;
         const horizontalSpacing = 400;
 
-        // Round of 40 nodes
-        r40Matches.forEach((match, idx) => {
-            nodes.push({
-                id: match.id,
-                type: 'matchNode',
-                position: { x: 0, y: idx * verticalSpacing },
-                data: { match, roundName: 'Round of 40' },
-                sourcePosition: Position.Right,
-                targetPosition: Position.Left,
-            });
+        rounds.forEach((roundMatches, roundIdx) => {
+            // Sort by matchNumber within round
+            roundMatches.sort((a, b) => a.matchNumber - b.matchNumber);
 
-            // Connect to Round of 20
-            const r20Index = Math.floor(idx / 2);
-            if (r20Matches[r20Index]) {
-                edges.push({
-                    id: `${match.id}-to-${r20Matches[r20Index].id}`,
-                    source: match.id,
-                    target: r20Matches[r20Index].id,
-                    type: 'smoothstep',
-                    animated: match.status === 'live',
-                    style: { stroke: 'hsl(203 100% 35%)', strokeWidth: 2 },
+            roundMatches.forEach((match, idx) => {
+                // Layout Logic
+                // Use a multiplier for vertical spacing to accommodate hierarchy
+                // Rounds get sparser as they go deeper
+                const roundSpacing = verticalSpacing * Math.pow(1.9, roundIdx);
+                const y = idx * roundSpacing + (roundSpacing / 2); // Center offset
+
+                nodes.push({
+                    id: match.id,
+                    type: 'matchNode',
+                    position: { x: roundIdx * horizontalSpacing, y: y },
+                    data: { match, roundName: `Round ${roundIdx + 1}` },
+                    sourcePosition: Position.Right,
+                    targetPosition: Position.Left,
                 });
-            }
-        });
 
-        // Round of 20 nodes
-        r20Matches.forEach((match, idx) => {
-            nodes.push({
-                id: match.id,
-                type: 'matchNode',
-                position: { x: horizontalSpacing, y: idx * verticalSpacing * 2 + verticalSpacing / 2 },
-                data: { match, roundName: 'Round of 20' },
-                sourcePosition: Position.Right,
-                targetPosition: Position.Left,
-            });
+                // Generate Edges
+                const sources: string[] = [];
+                if (match.team1SourceMatchId) sources.push(match.team1SourceMatchId);
+                if (match.team2SourceMatchId) sources.push(match.team2SourceMatchId);
 
-            // Connect to Round of 10
-            const r10Index = Math.floor(idx / 2);
-            if (r10Matches[r10Index]) {
-                edges.push({
-                    id: `${match.id}-to-${r10Matches[r10Index].id}`,
-                    source: match.id,
-                    target: r10Matches[r10Index].id,
-                    type: 'smoothstep',
-                    animated: match.status === 'live',
-                    style: { stroke: 'hsl(203 100% 35%)', strokeWidth: 2 },
+                // Fallback Edges
+                if (sources.length === 0 && roundIdx > 0 && rounds[roundIdx - 1]) {
+                    const prevRound = rounds[roundIdx - 1];
+                    // Logic: Match I in this round connects to Match 2*I and 2*I+1 in prev round
+                    if (prevRound[idx * 2]) sources.push(prevRound[idx * 2].id);
+                    if (prevRound[idx * 2 + 1]) sources.push(prevRound[idx * 2 + 1].id);
+                }
+
+                sources.forEach(sourceId => {
+                    if (matchMap.has(sourceId)) {
+                        edges.push({
+                            id: `${sourceId}-to-${match.id}`,
+                            source: sourceId,
+                            target: match.id,
+                            type: 'smoothstep',
+                            animated: match.status === 'live',
+                            style: { stroke: 'hsl(203 100% 35%)', strokeWidth: 2 },
+                        });
+                    }
                 });
-            }
-        });
-
-        // Round of 10 nodes
-        r10Matches.forEach((match, idx) => {
-            nodes.push({
-                id: match.id,
-                type: 'matchNode',
-                position: { x: horizontalSpacing * 2, y: idx * verticalSpacing * 4 + verticalSpacing * 1.5 },
-                data: { match, roundName: 'Round of 10' },
-                sourcePosition: Position.Right,
-                targetPosition: Position.Left,
             });
         });
 
-        return { nodes, edges };
-    }, [r40Matches, r20Matches, r10Matches]);
+        // Return max depth count for height calc
+        const maxDepthCount = rounds[0] ? rounds[0].length : 0;
+        return { nodes, edges, maxDepthCount };
+    }, [sortedMatches]);
 
-    const [nodes, , onNodesChange] = useNodesState(initialNodes);
-    const [edges, , onEdgesChange] = useEdgesState(initialEdges);
+    const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+    const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+
+    useEffect(() => {
+        setNodes(initialNodes);
+        setEdges(initialEdges);
+    }, [initialNodes, initialEdges, setNodes, setEdges]);
 
     // Calculate dynamic height based on number of matches with new spacing
-    const dynamicHeight = Math.max(800, r40Matches.length * 280 + 300);
+    const dynamicHeight = Math.max(800, maxDepthCount * 280 + 300);
 
     return (
-        <div className="w-full rounded-lg border border-white/10 bg-background/50 overflow-x-auto overflow-y-hidden" style={{ height: `${dynamicHeight}px` }}>
-            <div style={{ width: '1200px', height: '100%' }}>
+        <div
+            className={cn(
+                "w-full rounded-lg border border-white/10 bg-background/50",
+                isWidget ? "h-full overflow-hidden" : "overflow-x-auto overflow-y-hidden"
+            )}
+            style={isWidget ? {} : { height: `${dynamicHeight}px` }}
+        >
+            <div style={{ width: '100%', height: '100%' }}>
                 <ReactFlow
                     nodes={nodes}
                     edges={edges}
@@ -234,25 +277,22 @@ export function TournamentBracketFlow({ matches }: TournamentBracketFlowProps) {
                         padding: 0.2,
                         includeHiddenNodes: false,
                     }}
-                    minZoom={1}
-                    maxZoom={1}
-                    zoomOnScroll={false}
-                    zoomOnPinch={false}
-                    zoomOnDoubleClick={false}
-                    panOnDrag={false}
-                    panOnScroll={false}
-                    nodesDraggable={false}
+                    minZoom={isWidget ? 0.1 : 1}
+                    maxZoom={isWidget ? 4 : 1}
+                    zoomOnScroll={isWidget}
+                    zoomOnPinch={isWidget}
+                    zoomOnDoubleClick={isWidget}
+                    panOnDrag={isWidget}
+                    nodesDraggable={isWidget}
                     nodesConnectable={false}
-                    elementsSelectable={false}
-                    preventScrolling={false}
-                    defaultViewport={{ x: 50, y: 50, zoom: 1 }}
+                    elementsSelectable={isWidget}
                 >
                     <Background color="#0066B3" gap={16} />
                     <Controls
                         className="bg-card border-white/10"
-                        showZoom={false}
+                        showZoom={isWidget}
                         showFitView={true}
-                        showInteractive={false}
+                        showInteractive={isWidget}
                     />
                     <MiniMap
                         className="bg-card border-white/10"

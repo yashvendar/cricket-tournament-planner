@@ -13,8 +13,14 @@ import { Badge } from '@/components/ui/badge';
 import { Trophy } from 'lucide-react';
 import { useTournamentStore } from '@/lib/store';
 
+import { PageLoader } from '@/components/page-loader';
+
 export default function GroupsPage() {
-    const { groups } = useTournamentStore();
+    const { groups, isLoading } = useTournamentStore();
+
+    if (isLoading) {
+        return <PageLoader />;
+    }
 
     return (
         <div className="space-y-6">

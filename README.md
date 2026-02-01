@@ -1,145 +1,117 @@
 # Cricket Tournament Planner 🏏
 
-A modern, feature-rich Next.js application for planning and managing cricket tournaments with ease.
+A premium, feature-rich web application for planning, managing, and visualizing cricket tournaments. Built with Next.js 15, Drizzle ORM, and a sleek, modern UI.
 
 ## Features
 
 ### 🎯 Core Features
-- **Team Management**: Add, edit, and organize teams into groups
-- **Match Scheduling**: Schedule matches with date, time, and venue
-- **Group Standings**: View team rankings and points tables by group
-- **Live Match Tracking**: Track live matches with real-time status indicators
-- **YouTube Integration**: Embed YouTube live stream links for each match
-- **Cricbuzz Integration**: Link to Cricbuzz for detailed scoring
+- **Team Management**: Comprehensive team profiles, group assignments, and **editable team details**.
+- **Player Rosters**: Manage player lists, roles, and employee IDs for each team.
+- **Match Scheduling**: Full calendar scheduling with venues and dates.
+- **Interactive Bracket**: Dynamic tournament tree provided by React Flow, visualizing the path to the championship.
+- **Admin Dashboard**: Centralized control for mapping brackets, managing teams/players, and seeding data.
+- **Group Standings**: Automatic points table calculation.
 
-### 🎨 Design Features
-- Modern, cricket-themed UI with green gradient accents
-- Responsive design that works on all devices
-- Smooth animations and transitions
-- shadcn/ui components for consistent, beautiful UI
-- Dark mode support (coming soon)
-
-### 📊 Tournament Features
-- **Groups**: Organize teams into Group A, B, C, D
-- **Points System**: Automatic points calculation
-- **Match Status**: Scheduled, Live, and Completed states
-- **Statistics**: Track wins, losses, and points for each team
-
-## Tech Stack
-
+### 🚀 Modern Tech Stack
 - **Framework**: Next.js 15 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **UI Components**: shadcn/ui
-- **State Management**: Zustand with persistence
+- **Database**: PostgreSQL with Drizzle ORM
+- **Styling**: Tailwind CSS with a custom "Cyber Sports" aesthetic
+- **Visualization**: React Flow for bracket rendering
+- **UI Components**: shadcn/ui & Radix Primitives
+- **State Management**: Zustand
 - **Icons**: Lucide React
-- **Date Handling**: date-fns
+
+### 💎 Premium Design
+- **Glassmorphism**: Sleek, translucent cards and elements.
+- **Animations**: Smooth transitions using `tailwindcss-animate`.
+- **Responsive**: Fully optimized for desktop and mobile devices.
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js 18+ installed
-- npm or yarn package manager
+- Node.js 18+
+- PostgreSQL Database
+- npm or pnpm
 
 ### Installation
 
-1. Clone the repository or navigate to the project directory
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/yourusername/cricket-tournament-planner.git
+   cd cricket-tournament-planner
+   ```
 
-2. Install dependencies:
-```bash
-npm install
-```
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-3. Run the development server:
-```bash
-npm run dev
-```
+3. **Environment Setup**
+   Create a `.env` file in the root directory:
+   ```env
+   DATABASE_URL="postgresql://user:password@localhost:5432/cricket_db"
+   ADMIN_API_KEY="your_secret_admin_key"
+   ```
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser
+4. **Initialize Database**
+   Push the schema to your database:
+   ```bash
+   npx drizzle-kit push
+   ```
 
-## Usage Guide
+5. **Seed Initial Data**
+   Populate the database with the tournament schedule, teams, and initial matches:
+   ```bash
+   npm run db:seed
+   ```
 
-### Adding Teams
-1. Navigate to the "Teams" page
-2. Click "Add Team"
-3. Enter team name and select a group
-4. Click "Add Team" to save
+6. **Run Development Server**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) to view the app.
 
-### Scheduling Matches
-1. Go to the "Matches" page
-2. Click "Schedule Match"
-3. Fill in the match details:
-   - Select Team 1 and Team 2
-   - Choose date and time
-   - Enter venue
-   - (Optional) Add YouTube live stream URL
-   - (Optional) Add Cricbuzz scoring URL
-4. Click "Schedule Match"
+## Admin Features
 
-### Viewing Groups
-- Navigate to the "Groups" page to see team standings
-- Teams are automatically sorted by points
-- View wins, losses, and points for each team
+### Team & Roster Management
+- **Add/Edit Teams**: Register new teams, update names, and assign groups.
+- **Manage Rosters**: Add, remove, and update player details (Name, Role, Employee ID).
+
+### Bracket Mapping
+The unique **Bracket Mapping** feature allows administrators to link matches dynamically.
+- Navigate to **Admin > Bracket**.
+- Use the dropdowns to select "Source Matches" for upcoming knockout rounds.
+- The visual bracket will update to reflect the tournament path.
 
 ## Project Structure
 
 ```
 cricket-tournament-planner/
 ├── app/
-│   ├── page.tsx              # Dashboard
-│   ├── teams/page.tsx        # Teams management
-│   ├── matches/page.tsx      # Match scheduling
-│   ├── groups/page.tsx       # Group standings
-│   ├── layout.tsx            # Root layout
-│   └── globals.css           # Global styles
+│   ├── admin/              # Admin dashboard & tools
+│   ├── bracket/            # Interactive Tournament Bracket
+│   ├── groups/             # Group standings
+│   ├── matches/            # Match list & filtering
+│   ├── teams/              # Team profiles
+│   ├── layout.tsx          # Root layout
+│   └── page.tsx            # Landing Dashboard
 ├── components/
-│   ├── ui/                   # shadcn/ui components
-│   ├── team-card.tsx         # Team display card
-│   ├── match-card.tsx        # Match display card
-│   └── navigation.tsx        # Main navigation
+│   ├── tournament-bracket-flow.tsx  # React Flow Bracket component
+│   ├── ui/                 # Reusable UI components
+│   └── ...
 ├── lib/
-│   ├── types.ts              # TypeScript types
-│   ├── utils.ts              # Utility functions
-│   └── store.ts              # Zustand state management
-└── public/                   # Static assets
+│   ├── schema.ts           # Drizzle ORM Schema
+│   ├── store.ts            # Frontend State (Zustand)
+│   └── types.ts            # Shared TypeScript interfaces
+├── scripts/
+│   └── seed-data.ts        # Database seeding script
+└── public/                 # Static assets
 ```
-
-## Features in Detail
-
-### YouTube Live Streaming
-- Add YouTube URLs to matches for live streaming
-- Automatic video ID extraction
-- Direct links to watch matches live
-
-### Cricbuzz Integration
-- Link matches to Cricbuzz for detailed ball-by-ball commentary
-- Before match start, users can view match details on Cricbuzz
-- During and after matches, view complete scoring information
-
-### State Persistence
-- All data is automatically saved to browser localStorage
-- Teams, matches, and groups persist across sessions
-- No backend required for basic functionality
-
-## Future Enhancements
-
-- [ ] Player management within teams
-- [ ] Knockout stage bracket visualization
-- [ ] Match result entry and automatic points calculation
-- [ ] Export tournament data
-- [ ] Print-friendly formats
-- [ ] Dark mode toggle
-- [ ] Mobile app version
-- [ ] Backend integration for multi-user tournaments
 
 ## Contributing
 
-Feel free to submit issues and enhancement requests!
+Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-MIT License - feel free to use this project for your tournaments!
-
----
-
-Built with ❤️ for cricket enthusiasts
+MIT License. Built with ❤️ for cricket enthusiasts.

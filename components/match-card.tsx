@@ -95,7 +95,7 @@ export function MatchCard({ match, onEdit, onDelete }: MatchCardProps) {
                             variant="outline"
                             size="sm"
                             className="flex-1"
-                            onClick={() => window.open(match.youtubeUrl, '_blank')}
+                            onClick={() => window.open(match.youtubeUrl || '', '_blank')}
                         >
                             <Youtube className="w-4 h-4 mr-2 text-red-600" />
                             {match.status === 'live' ? 'Watch Live' : 'Watch'}
@@ -106,7 +106,7 @@ export function MatchCard({ match, onEdit, onDelete }: MatchCardProps) {
                             variant="outline"
                             size="sm"
                             className="flex-1 border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 text-emerald-500"
-                            onClick={() => window.open(match.cricheroesUrl, '_blank')}
+                            onClick={() => window.open(match.cricheroesUrl || '', '_blank')}
                         >
                             <Trophy className="w-4 h-4 mr-2" />
                             Cricheroes

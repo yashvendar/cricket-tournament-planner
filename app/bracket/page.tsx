@@ -5,18 +5,17 @@ import { useTournamentStore } from '@/lib/store';
 import { Card } from '@/components/ui/card';
 import { Trophy } from 'lucide-react';
 
-export default function BracketPage() {
-    const { matches } = useTournamentStore();
+import { PageLoader } from '@/components/page-loader';
 
-    // Filter for knockout matches
-    const knockoutMatches = matches.filter(m =>
-        m.id.includes('knockout') ||
-        m.id.includes('r40') ||
-        m.id.includes('r20') ||
-        m.id.includes('r10') ||
-        m.id.includes('semi') ||
-        m.id.includes('final')
-    );
+export default function BracketPage() {
+    const { matches, isLoading } = useTournamentStore();
+
+    if (isLoading) {
+        return <PageLoader />;
+    }
+
+    // Use all matches for the full tournament tree, sorted by match number
+    const tournamentMatches = [...matches].sort((a, b) => a.matchNumber - b.matchNumber);
 
     return (
         <div className="space-y-6">
@@ -32,8 +31,8 @@ export default function BracketPage() {
                 </div>
             </div>
 
-            {knockoutMatches.length > 0 ? (
-                <TournamentBracketFlow matches={knockoutMatches} />
+            {tournamentMatches.length > 0 ? (
+                <TournamentBracketFlow matches={tournamentMatches} />
             ) : (
                 <Card className="p-12 text-center glass-card">
                     <Trophy className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
