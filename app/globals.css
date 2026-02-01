@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap');
+
+@layer base {
+  :root {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 10% 5%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 5%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 203 100% 35%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 4% 16%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 4% 16%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 22 92% 52%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 4% 16%;
+    --input: 240 4% 16%;
+    --ring: 203 100% 35%;
+    --radius: 0.75rem;
+    --chart-1: 203 100% 35%;
+    --chart-2: 203 100% 44%;
+    --chart-3: 22 92% 52%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 700;
+  }
+}
+
+@layer utilities {
+  .cricket-gradient {
+    background: linear-gradient(135deg,
+        hsl(203 100% 35%) 0%,
+        hsl(203 100% 44%) 50%,
+        hsl(203 100% 35%) 100%);
+  }
+
+  .cricket-gradient-subtle {
+    background: linear-gradient(135deg,
+        rgba(0, 102, 179, 0.1) 0%,
+        rgba(0, 102, 179, 0.05) 100%);
+  }
+
+  .stadium-bg {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 102, 179, 0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 50%, rgba(232, 119, 34, 0.08) 0%, transparent 50%),
+      hsl(240 10% 3.9%);
+  }
+
+  .score-card-shadow {
+    box-shadow:
+      0 0 0 1px rgba(0, 102, 179, 0.1),
+      0 4px 20px rgba(0, 102, 179, 0.15),
+      0 8px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  .glow-green {
+    box-shadow: 0 0 20px rgba(0, 102, 179, 0.4);
+  }
+
+  .glow-blue {
+    box-shadow: 0 0 20px rgba(0, 102, 179, 0.4);
+  }
+
+  .glow-orange {
+    box-shadow: 0 0 20px rgba(232, 119, 34, 0.4);
+  }
+
+  .text-gradient {
+    background: linear-gradient(135deg, hsl(203 100% 50%), hsl(22 92% 52%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-gradient-blue {
+    background: linear-gradient(135deg, hsl(203 100% 50%), hsl(203 100% 60%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .animate-glow {
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  @keyframes glow {
+    from {
+      box-shadow: 0 0 10px rgba(0, 102, 179, 0.2);
+    }
+
+    to {
+      box-shadow: 0 0 20px rgba(0, 102, 179, 0.4);
+    }
+  }
+}
